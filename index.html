@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lật Mảnh Ghép — Tin học 7 (KNTT): Tính toán tự động trên bảng tính</title>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --primary: #3b82f6;
+      --danger: #f43f5e;
+      --success: #16a34a;
+      --warning: #f59e0b;
+      --shadow-board: 0 20px 50px rgba(15, 23, 42, 0.16), 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #ffffff 0%, #eef3fa 100%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* TOP HEADER BAR — theo giao diện Lật Mảnh Ghép */
+    .topbar {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      white-space: nowrap;
+    }
+
+    .btn-pill:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      transform: translateY(-1px);
+    }
+
+    .btn-pill:active {
+      transform: translateY(0);
+    }
+
+    .btn-pill.primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-pill.primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-pill.danger {
+      background: #f43f5e;
+      border-color: #f43f5e;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(244, 63, 94, 0.28);
+    }
+
+    .btn-pill.danger:hover {
+      background: #e11d48;
+    }
+
+    .btn-pill.muted {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .game-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .game-subtitle {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .topbar-center {
+      flex: 1;
+      min-width: 210px;
+      max-width: 380px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 11px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .progress-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* MAIN STAGE */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 20px 14px;
+      gap: 14px;
+    }
+
+    .team-strip {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .team-strip.active {
+      display: flex;
+    }
+
+    .team-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .team-chip.turn {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.16);
+    }
+
+    .team-score {
+      background: #0f172a;
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+    }
+
+    /* PUZZLE BOARD */
+    .board-wrapper {
+      width: 100%;
+      max-width: 920px;
+      aspect-ratio: 3 / 2;
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-board);
+      background: #ffffff;
+      border: 3px solid rgba(255, 255, 255, 0.95);
+      user-select: none;
+    }
+
+    .secret-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .puzzle-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .piece-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.55s ease, filter 0.2s ease;
+      transform-style: preserve-3d;
+    }
+
+    .piece-svg.flipped {
+      opacity: 0;
+      pointer-events: none !important;
+      transform: perspective(1200px) rotateY(92deg) scale(0.92);
+    }
+
+    .piece-hit {
+      pointer-events: auto;
+      cursor: pointer;
+      transition: filter 0.18s ease, stroke-width 0.18s ease;
+    }
+
+    .piece-hit:hover {
+      filter: brightness(1.09) drop-shadow(0 0 8px rgba(255, 255, 255, 0.45));
+    }
+
+    .piece-label {
+      pointer-events: none;
+      font-size: 92px;
+      font-weight: 900;
+      fill: #ffffff;
+      stroke: rgba(15, 23, 42, 0.72);
+      stroke-width: 7px;
+      paint-order: stroke fill;
+      text-anchor: middle;
+      dominant-baseline: central;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+    }
+
+    /* BOTTOM HINT BAR */
+    .bottom-bar {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .bottom-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-mini {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-mini:hover {
+      background: #f1f5f9;
+    }
+
+    .tasl-footer {
+      text-align: center;
+      padding: 6px 16px 12px;
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 26px 28px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+      border: 1px solid #e2e8f0;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .badge-piece {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #ffffff;
+    }
+
+    .badge-level {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: #dbeafe;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .close-x {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .close-x:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .q-title {
+      font-size: 1.32rem;
+      line-height: 1.45;
+      color: #0f172a;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    /* Mini spreadsheet preview inside question */
+    .mini-sheet {
+      margin-bottom: 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+
+    .mini-sheet table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+    }
+
+    .mini-sheet th, .mini-sheet td {
+      border: 1px solid #cbd5e1;
+      padding: 7px 10px;
+    }
+
+    .mini-sheet th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    .mini-sheet .row-num {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #334155;
+      width: 40px;
+    }
+
+    .mini-sheet .hl {
+      background: #fef9c3;
+      font-weight: 700;
+      color: #854d0e;
+    }
+
+    .mini-sheet code {
+      font-family: Consolas, 'Courier New', monospace;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-weight: 700;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .opt-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 1.08rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: #3b82f6;
+      background: #eff6ff;
+      transform: translateX(3px);
+    }
+
+    .opt-letter {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #e2e8f0;
+      color: #1e293b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .opt-btn.correct {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .opt-btn.correct .opt-letter {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .opt-btn.wrong {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #7f1d1d;
+    }
+
+    .opt-btn.wrong .opt-letter {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+    }
+
+    .feedback-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      display: none;
+      line-height: 1.55;
+      font-size: 0.98rem;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.ok {
+      background: #f0fdf4;
+      border-left: 5px solid #16a34a;
+      color: #14532d;
+    }
+
+    .feedback-box.err {
+      background: #fffbeb;
+      border-left: 5px solid #f59e0b;
+      color: #78350f;
+    }
+
+    .modal-footer {
+      margin-top: 18px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Keyword Guess Modal */
+    .guess-input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      font-size: 1.12rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin: 12px 0;
+      outline: none;
+    }
+
+    .guess-input:focus {
+      border-color: #f43f5e;
+    }
+
+    .hint-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .hint-chip {
+      background: #f1f5f9;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    /* Offline Kit Printable */
+    .offline-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.9rem;
+    }
+    .offline-table th, .offline-table td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .offline-table th {
+      background: #f1f5f9;
+    }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 80;
+    }
+
+    @media print {
+      .topbar, .stage, .tasl-footer, #quiz-modal, #guess-modal, #menu-modal { display: none !important; }
+      #offline-modal {
+        position: static !important;
+        display: block !important;
+        background: #fff !important;
+        padding: 0 !important;
+      }
+      #offline-modal .modal-card {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        max-height: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="btn-pill" id="btn-exit" title="Tùy chọn / Khởi động lại trò chơi">
+        <span>&larr;</span> Thoát
+      </button>
+      <div class="title-group">
+        <div class="game-title">Lật Mảnh Ghép — Tin học 7 (KNTT)</div>
+        <div class="game-subtitle">Bài 7: Tính toán tự động trên bảng tính</div>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-label" id="progress-text">0/6 ô (0%)</div>
+    </div>
+
+    <div class="topbar-right">
+      <button class="btn-pill danger" id="btn-guess">
+        <span>&#128269;</span> Giải mã tên ảnh
+      </button>
+      <button class="btn-pill" id="btn-sound">
+        <span id="sound-icon">&#128264;</span> <span id="sound-text">Tắt âm</span>
+      </button>
+      <button class="btn-pill" id="btn-fullscreen">
+        <span>&#9974;</span> Toàn màn hình
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN GAME STAGE -->
+  <main class="stage">
+    <!-- Optional Team Score Strip -->
+    <div class="team-strip" id="team-strip">
+      <div class="team-chip turn" id="team-a" onclick="selectTeam('A')">
+        <span>&#128309; Đội A</span>
+        <span class="team-score" id="score-a">0 đ</span>
+      </div>
+      <div class="team-chip" id="team-b" onclick="selectTeam('B')">
+        <span>&#128992; Đội B</span>
+        <span class="team-score" id="score-b">0 đ</span>
+      </div>
+      <span style="font-size:0.85rem; color:#64748b;">(Nhấp vào tên đội để chuyển lượt)</span>
+    </div>
+
+    <!-- PUZZLE BOARD (3x2 interlocking jigsaw) -->
+    <div class="board-wrapper" id="board-wrapper">
+      <!-- BỨC ẢNH BÍ MẬT (SVG vector 100% offline — Chủ đề: Tính toán tự động trên bảng tính / Dự án Trường học xanh) -->
+      <svg class="secret-layer" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg" aria-label="Hình nền bí mật: Tính toán tự động trên bảng tính">
+        <defs>
+          <linearGradient id="bgSky" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e0f2fe" />
+            <stop offset="55%" stop-color="#f0fdf4" />
+            <stop offset="100%" stop-color="#fef9c3" />
+          </linearGradient>
+          <linearGradient id="sheetHeader" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#15803d" />
+            <stop offset="100%" stop-color="#0d9488" />
+          </linearGradient>
+          <filter id="cardShadow" x="-5%" y="-5%" width="110%" height="115%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.14"/>
+          </filter>
+        </defs>
+
+        <!-- Background -->
+        <rect width="900" height="600" fill="url(#bgSky)" />
+        <!-- Decorative hills & sun -->
+        <circle cx="805" cy="90" r="46" fill="#fde047" opacity="0.85" />
+        <circle cx="805" cy="90" r="62" fill="#fef08a" opacity="0.4" />
+        <path d="M0 515 Q220 455 460 510 T900 485 L900 600 L0 600 Z" fill="#bbf7d0" />
+        <path d="M0 545 Q310 500 610 545 T900 525 L900 600 L0 600 Z" fill="#86efac" />
+
+        <!-- Green Trees (Dự án Trang trại xanh - SGK Tin học 7 KNTT) -->
+        <g transform="translate(46, 395)">
+          <rect x="26" y="75" width="14" height="45" rx="4" fill="#92400e" />
+          <circle cx="33" cy="56" r="34" fill="#22c55e" />
+          <circle cx="15" cy="70" r="22" fill="#16a34a" />
+          <circle cx="52" cy="70" r="22" fill="#4ade80" />
+        </g>
+        <g transform="translate(778, 388)">
+          <rect x="28" y="78" width="14" height="48" rx="4" fill="#92400e" />
+          <polygon points="35,10 2,86 68,86" fill="#15803d" />
+          <polygon points="35,34 6,94 64,94" fill="#22c55e" />
+        </g>
+
+        <!-- Spreadsheet Window Card -->
+        <g filter="url(#cardShadow)" transform="translate(95, 58)">
+          <rect x="0" y="0" width="710" height="412" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
+          <!-- Window Title Bar -->
+          <path d="M0 16 Q0 0 16 0 L694 0 Q710 0 710 16 L710 50 L0 50 Z" fill="url(#sheetHeader)" />
+          <circle cx="24" cy="25" r="7" fill="#fca5a5" />
+          <circle cx="46" cy="25" r="7" fill="#fde047" />
+          <circle cx="68" cy="25" r="7" fill="#86efac" />
+          <text x="355" y="31" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="800">
+            2. Dự kiến số lượng cây — Bảng tính tự động
+          </text>
+
+          <!-- Formula Bar -->
+          <rect x="18" y="64" width="68" height="36" rx="7" fill="#f1f5f9" stroke="#cbd5e1" />
+          <text x="52" y="88" text-anchor="middle" fill="#0f172a" font-size="17" font-weight="800">E4</text>
+          <rect x="96" y="64" width="596" height="36" rx="7" fill="#eff6ff" stroke="#60a5fa" stroke-width="2" />
+          <text x="114" y="88" fill="#1d4ed8" font-size="18" font-weight="800" font-style="italic">fx</text>
+          <text x="148" y="88" fill="#0f172a" font-size="19" font-weight="800" font-family="Consolas, monospace">=C4*D4</text>
+          <rect x="525" y="70" width="158" height="24" rx="12" fill="#dcfce7" />
+          <text x="604" y="87" text-anchor="middle" fill="#15803d" font-size="13" font-weight="800">TỰ ĐỘNG CẬP NHẬT</text>
+
+          <!-- Table Grid -->
+          <g transform="translate(18, 114)">
+            <!-- Column Headers -->
+            <rect x="0" y="0" width="44" height="34" fill="#e2e8f0" stroke="#cbd5e1" />
+            <rect x="44" y="0" width="52" height="34" fill="#e2e8f0" stroke="#cbd5e1" />
+            <rect x="96" y="0" width="190" height="34" fill="#e2e8f0" stroke="#cbd5e1" />
+            <rect x="286" y="0" width="120" height="34" fill="#dbeafe" stroke="#93c5fd" />
+            <rect x="406" y="0" width="130" height="34" fill="#dbeafe" stroke="#93c5fd" />
+            <rect x="536" y="0" width="138" height="34" fill="#dcfce7" stroke="#86efac" />
+
+            <text x="70" y="23" text-anchor="middle" font-size="16" font-weight="800" fill="#334155">A</text>
+            <text x="191" y="23" text-anchor="middle" font-size="16" font-weight="800" fill="#334155">B</text>
+            <text x="346" y="23" text-anchor="middle" font-size="16" font-weight="800" fill="#1d4ed8">C</text>
+            <text x="471" y="23" text-anchor="middle" font-size="16" font-weight="800" fill="#1d4ed8">D</text>
+            <text x="605" y="23" text-anchor="middle" font-size="16" font-weight="800" fill="#15803d">E</text>
+
+            <!-- Row 3 (Table Header) -->
+            <g transform="translate(0, 34)">
+              <rect x="0" y="0" width="44" height="40" fill="#f1f5f9" stroke="#cbd5e1" />
+              <text x="22" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#475569">3</text>
+              <rect x="44" y="0" width="52" height="40" fill="#f8fafc" stroke="#cbd5e1" />
+              <text x="70" y="26" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">STT</text>
+              <rect x="96" y="0" width="190" height="40" fill="#f8fafc" stroke="#cbd5e1" />
+              <text x="191" y="26" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">Loại cây</text>
+              <rect x="286" y="0" width="120" height="40" fill="#f8fafc" stroke="#cbd5e1" />
+              <text x="346" y="26" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">Số lượng</text>
+              <rect x="406" y="0" width="130" height="40" fill="#f8fafc" stroke="#cbd5e1" />
+              <text x="471" y="26" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">Đơn giá</text>
+              <rect x="536" y="0" width="138" height="40" fill="#f8fafc" stroke="#cbd5e1" />
+              <text x="605" y="26" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">Thành tiền</text>
+            </g>
+
+            <!-- Row 4 (Active Formula Row) -->
+            <g transform="translate(0, 74)">
+              <rect x="0" y="0" width="44" height="46" fill="#f1f5f9" stroke="#cbd5e1" />
+              <text x="22" y="29" text-anchor="middle" font-size="15" font-weight="700" fill="#475569">4</text>
+              <rect x="44" y="0" width="52" height="46" fill="#ffffff" stroke="#cbd5e1" />
+              <text x="70" y="29" text-anchor="middle" font-size="16" fill="#0f172a">1</text>
+              <rect x="96" y="0" width="190" height="46" fill="#ffffff" stroke="#cbd5e1" />
+              <text x="112" y="29" font-size="16" font-weight="600" fill="#0f172a">Cây Phượng</text>
+              <rect x="286" y="0" width="120" height="46" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" />
+              <text x="392" y="29" text-anchor="end" font-size="17" font-weight="800" fill="#1d4ed8">10</text>
+              <rect x="406" y="0" width="130" height="46" fill="#fef2f2" stroke="#f43f5e" stroke-width="2" />
+              <text x="522" y="29" text-anchor="end" font-size="17" font-weight="800" fill="#be123c">25 000</text>
+              <rect x="536" y="0" width="138" height="46" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5" />
+              <text x="660" y="29" text-anchor="end" font-size="17" font-weight="800" fill="#15803d">250 000</text>
+            </g>
+
+            <!-- Row 5 (Copied Formula) -->
+            <g transform="translate(0, 120)">
+              <rect x="0" y="0" width="44" height="46" fill="#f1f5f9" stroke="#cbd5e1" />
+              <text x="22" y="29" text-anchor="middle" font-size="15" font-weight="700" fill="#475569">5</text>
+              <rect x="44" y="0" width="52" height="46" fill="#ffffff" stroke="#cbd5e1" />
+              <text x="70" y="29" text-anchor="middle" font-size="16" fill="#0f172a">2</text>
+              <rect x="96" y="0" width="190" height="46" fill="#ffffff" stroke="#cbd5e1" />
+              <text x="112" y="29" font-size="16" font-weight="600" fill="#0f172a">Cây Bàng</text>
+              <rect x="286" y="0" width="120" height="46" fill="#ffffff" stroke="#cbd5e1" />
+              <text x="392" y="29" text-anchor="end" font-size="16" fill="#0f172a">8</text>
+              <rect x="406" y="0" width="130" height="46" fill="#ffffff" stroke="#cbd5e1" />
+              <text x="522" y="29" text-anchor="end" font-size="16" fill="#0f172a">30 000</text>
+              <rect x="536" y="0" width="138" height="46" fill="#f0fdf4" stroke="#86efac" />
+              <text x="660" y="29" text-anchor="end" font-size="16" font-weight="700" fill="#15803d">=C5*D5</text>
+            </g>
+
+            <!-- Row 6 -->
+            <g transform="translate(0, 166)">
+              <rect x="0" y="0" width="44" height="46" fill="#f1f5f9" stroke="#cbd5e1" />
+              <text x="22" y="29" text-anchor="middle" font-size="15" font-weight="700" fill="#475569">6</text>
+              <rect x="44" y="0" width="52" height="46" fill="#ffffff" stroke="#cbd5e1" />
+              <text x="70" y="29" text-anchor="middle" font-size="16" fill="#0f172a">3</text>
+              <rect x="96" y="0" width="190" height="46" fill="#ffffff" stroke="#cbd5e1" />
+              <text x="112" y="29" font-size="16" font-weight="600" fill="#0f172a">Hoa Mười Giờ</text>
+              <rect x="286" y="0" width="120" height="46" fill="#ffffff" stroke="#cbd5e1" />
+              <text x="392" y="29" text-anchor="end" font-size="16" fill="#0f172a">20</text>
+              <rect x="406" y="0" width="130" height="46" fill="#ffffff" stroke="#cbd5e1" />
+              <text x="522" y="29" text-anchor="end" font-size="16" fill="#0f172a">10 000</text>
+              <rect x="536" y="0" width="138" height="46" fill="#f0fdf4" stroke="#86efac" />
+              <text x="660" y="29" text-anchor="end" font-size="16" font-weight="700" fill="#15803d">=C6*D6</text>
+            </g>
+
+            <!-- Row 7 (Total) -->
+            <g transform="translate(0, 212)">
+              <rect x="0" y="0" width="44" height="48" fill="#f1f5f9" stroke="#cbd5e1" />
+              <text x="22" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#475569">7</text>
+              <rect x="44" y="0" width="492" height="48" fill="#fef9c3" stroke="#fde047" />
+              <text x="515" y="30" text-anchor="end" font-size="17" font-weight="800" fill="#854d0e">TỔNG CỘNG ( =E4+E5+E6 )</text>
+              <rect x="536" y="0" width="138" height="48" fill="#fef08a" stroke="#eab308" stroke-width="2" />
+              <text x="660" y="31" text-anchor="end" font-size="18" font-weight="900" fill="#854d0e">690 000</text>
+            </g>
+          </g>
+        </g>
+
+        <!-- Bottom Keyword Banner -->
+        <g transform="translate(155, 492)">
+          <rect x="0" y="0" width="590" height="72" rx="36" fill="#0f172a" opacity="0.92" />
+          <text x="295" y="30" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="800" letter-spacing="1.5">
+            CHỦ ĐỀ BÀI HỌC • TIN HỌC 7 (KẾT NỐI TRI THỨC)
+          </text>
+          <text x="295" y="55" text-anchor="middle" fill="#ffffff" font-size="23" font-weight="900" letter-spacing="0.5">
+            TÍNH TOÁN TỰ ĐỘNG TRÊN BẢNG TÍNH
+          </text>
+        </g>
+      </svg>
+
+      <!-- 6 INTERLOCKING JIGSAW PUZZLE PIECES -->
+      <div class="puzzle-layer" id="puzzle-layer"></div>
+    </div>
+
+    <!-- BOTTOM CONTROLS -->
+    <div class="bottom-bar">
+      <div id="status-hint">
+        💡 Nhấp vào mảnh ghép số <b>1–6</b> (hoặc bấm phím <b>1–6</b>) để trả lời câu hỏi và lật mở bức ảnh bí mật!
+      </div>
+      <div class="bottom-actions">
+        <button class="btn-mini" onclick="toggleTeams()">👥 Chia 2 đội (A/B)</button>
+        <button class="btn-mini" onclick="openOfflineKit()">🖨️ Offline Kit (Bản in)</button>
+        <button class="btn-mini" onclick="resetGame()">🔄 Chơi lại</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="tasl-footer">
+    <b>Học liệu số mở (100% Offline):</b> Lật Mảnh Ghép — Bài 7: Tính toán tự động trên bảng tính (Tin học 7 - Kết nối tri thức) •
+    <i>Ghi chú minh bạch (TASL/ATM7): Giao diện và nội dung câu hỏi được thiết kế với sự hỗ trợ của AI và đã được giáo viên kiểm duyệt chuyên môn theo SGK.</i>
+  </footer>
+
+  <!-- QUESTION MODAL -->
+  <div class="modal-backdrop" id="quiz-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="badge-piece" id="q-piece-badge">MẢNH GHÉP SỐ 1</span>
+          <span class="badge-level" id="q-level">Nhận biết</span>
+        </div>
+        <button class="close-x" onclick="closeQuizModal()" title="Đóng">&times;</button>
+      </div>
+      <div class="q-title" id="q-text">Nội dung câu hỏi</div>
+      <div id="q-visual"></div>
+      <div class="options-grid" id="q-options"></div>
+      <div class="feedback-box" id="q-feedback"></div>
+      <div class="modal-footer">
+        <button class="btn-pill" id="btn-retry" style="display:none;" onclick="retryCurrentQuestion()">Thử lại câu này</button>
+        <button class="btn-pill primary" id="btn-flip-continue" style="display:none;" onclick="confirmFlipAndClose()">Lật mảnh ghép ngay!</button>
+        <button class="btn-pill muted" id="btn-close-only" onclick="closeQuizModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GUESS SECRET PICTURE MODAL -->
+  <div class="modal-backdrop" id="guess-modal">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-header">
+        <h2 style="font-size:1.3rem; color:#f43f5e;">&#128269; Giải mã tên bức ảnh bí mật</h2>
+        <button class="close-x" onclick="closeModal('guess-modal')">&times;</button>
+      </div>
+      <p style="color:#475569; line-height:1.5;">
+        Hãy quan sát các mảnh ghép đã lật và nhập <b>tên bức ảnh / từ khóa bài học</b> (ví dụ: <i>Tính toán tự động trên bảng tính</i> hoặc <i>Bảng tính tự động</i>):
+      </p>
+      <input type="text" class="guess-input" id="guess-input" placeholder="Nhập đáp án của đội / lớp..." />
+      <div class="hint-chips">
+        <span class="hint-chip">Gợi ý: Tên Bài 7 — Tin học 7 (KNTT)</span>
+        <span class="hint-chip">Gồm 7 tiếng: T... T... T... Đ... T... B... T...</span>
+      </div>
+      <div class="feedback-box" id="guess-feedback"></div>
+      <div class="modal-footer">
+        <button class="btn-pill" onclick="revealAllPieces()" style="color:#0369a1; border-color:#bae6fd; background:#f0f9ff;">GV mở hết toàn bộ ảnh</button>
+        <button class="btn-pill danger" onclick="checkGuess()">Kiểm tra đáp án</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXIT / MENU MODAL -->
+  <div class="modal-backdrop" id="menu-modal">
+    <div class="modal-card" style="max-width:500px;">
+      <div class="modal-header">
+        <h2 style="font-size:1.25rem;">Menu Trò Chơi — Lật Mảnh Ghép</h2>
+        <button class="close-x" onclick="closeModal('menu-modal')">&times;</button>
+      </div>
+      <p style="color:#475569; line-height:1.6; margin-bottom:16px;">
+        Thầy/Cô đang trình chiếu trò chơi <b>Bài 7: Tính toán tự động trên bảng tính (Tin học 7 — Kết nối tri thức)</b>.
+      </p>
+      <div style="display:grid; gap:10px;">
+        <button class="btn-pill primary" style="justify-content:center;" onclick="closeModal('menu-modal')">▶ Tiếp tục chơi</button>
+        <button class="btn-pill" style="justify-content:center;" onclick="resetGame(); closeModal('menu-modal');">🔄 Chơi lại từ đầu (úp cả 6 mảnh)</button>
+        <button class="btn-pill" style="justify-content:center;" onclick="closeModal('menu-modal'); openOfflineKit();">🖨️ Xem & In phiếu dự phòng Offline Kit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFLINE KIT PRINTABLE MODAL -->
+  <div class="modal-backdrop" id="offline-modal">
+    <div class="modal-card" style="max-width:820px;">
+      <div class="modal-header no-print">
+        <h2 style="font-size:1.25rem;">🖨️ Phương án dự phòng Offline Kit (In giấy)</h2>
+        <button class="close-x" onclick="closeModal('offline-modal')">&times;</button>
+      </div>
+      <div style="text-align:center; margin-bottom:12px;">
+        <h3 style="font-size:1.15rem; color:#0f172a;">PHIẾU TRÒ CHƠI LẬT MẢNH GHÉP — TIN HỌC 7 (KNTT)</h3>
+        <p style="font-size:0.92rem; color:#475569;">Bài 7: Tính toán tự động trên bảng tính • Dự phòng khi mất điện / mất máy chiếu</p>
+      </div>
+      <p style="font-size:0.9rem; color:#334155; margin-bottom:8px;">
+        <b>Hướng dẫn tổ chức nhanh (3 bước):</b> (1) GV gắn 6 tờ giấy màu đánh số 1–6 che bức tranh bảng tính trên bảng từ; (2) Các nhóm lần lượt chọn mảnh ghép và trả lời câu hỏi dưới đây; (3) Trả lời đúng được gỡ mảnh ghép tương ứng và đoán từ khóa <b>"TÍNH TOÁN TỰ ĐỘNG TRÊN BẢNG TÍNH"</b>.
+      </p>
+      <table class="offline-table" id="offline-table"></table>
+      <div class="modal-footer no-print">
+        <button class="btn-pill" onclick="closeModal('offline-modal')">Đóng</button>
+        <button class="btn-pill primary" onclick="window.print()">🖨️ In phiếu ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <script>
+    // =========================================================================
+    // 1. BỘ 6 CÂU HỎI CHUẨN SGK TIN HỌC 7 (KẾT NỐI TRI THỨC) - BÀI 7
+    // =========================================================================
+    const QUESTIONS = [
+      {
+        id: 1,
+        level: "Nhận biết • Quy tắc nhập công thức",
+        question: "Khi muốn nhập một công thức tính toán vào ô tính trong phần mềm bảng tính, ký tự ĐẦU TIÊN em phải gõ là gì?",
+        visual: "",
+        options: [
+          "Dấu cộng (+)",
+          "Dấu bằng (=)",
+          "Dấu hai chấm (:)",
+          "Dấu sao (*)"
+        ],
+        correct: 1,
+        explain: "Chuẩn SGK: Mọi công thức trong phần mềm bảng tính đều BẮT ĐẦU bằng dấu bằng (=), ví dụ: =10+5 hoặc =C4*D4. Nếu quên dấu =, máy sẽ hiểu là văn bản thông thường!"
+      },
+      {
+        id: 2,
+        level: "Nhận biết • Ký hiệu phép toán",
+        question: "Trong phần mềm bảng tính, các phép toán Nhân, Chia và Lũy thừa lần lượt được viết bằng những ký hiệu nào?",
+        visual: "",
+        options: [
+          "x , : , ^",
+          "* , / , ^",
+          ". , / , **",
+          "* , : , #"
+        ],
+        correct: 1,
+        explain: "Chuẩn SGK: Trong bảng tính, phép cộng (+), trừ (-), nhân (*), chia (/), lũy thừa (^) và phần trăm (%)."
+      },
+      {
+        id: 3,
+        level: "Thông hiểu • Viết công thức đúng",
+        question: "Muốn tính tổng giá trị của ô A1 và C1, sau đó nhân với giá trị của ô B1, ta nhập công thức nào sau đây?",
+        visual: `
+          <div class="mini-sheet">
+            <table>
+              <tr><th></th><th>A</th><th>B</th><th>C</th></tr>
+              <tr><td class="row-num">1</td><td class="hl">4</td><td class="hl">5</td><td class="hl">6</td></tr>
+            </table>
+          </div>`,
+        options: [
+          "=A1+C1*B1",
+          "=(A1+C1)B1",
+          "=(A1+C1)*B1",
+          "(A1+C1)*B1"
+        ],
+        correct: 2,
+        explain: "Chính xác! Phải bắt đầu bằng dấu =, dùng ngoặc tròn (A1+C1) để tính tổng trước, và dùng dấu sao (*) cho phép nhân. Kết quả là (4+6)*5 = 50."
+      },
+      {
+        id: 4,
+        level: "Thông hiểu • Lợi ích dùng địa chỉ ô",
+        question: "Tại ô E4, thay vì gõ =10*25000, vì sao ta nên gõ công thức dùng địa chỉ ô là =C4*D4?",
+        visual: `
+          <div class="mini-sheet">
+            <table>
+              <tr><th></th><th>B (Loại cây)</th><th>C (Số lượng)</th><th>D (Đơn giá)</th><th>E (Thành tiền)</th></tr>
+              <tr><td class="row-num">4</td><td>Cây Phượng</td><td class="hl">10</td><td class="hl">25 000</td><td><code>=C4*D4</code></td></tr>
+            </table>
+          </div>`,
+        options: [
+          "Vì chỉ có thể tính được tiền khi dùng chữ cái",
+          "Để khi sửa số lượng ở ô C4 hoặc đơn giá ở D4, kết quả ở ô E4 tự động tính lại",
+          "Để bảng tính đổi màu chữ đẹp hơn",
+          "Vì bảng tính không cho phép gõ số trực tiếp vào công thức"
+        ],
+        correct: 1,
+        explain: "Tuyệt vời! Đây chính là ý nghĩa cốt lõi của 'Tính toán tự động': khi sử dụng địa chỉ ô, dữ liệu nguồn thay đổi thì kết quả ở ô công thức sẽ tự động cập nhật chính xác."
+      },
+      {
+        id: 5,
+        level: "Vận dụng • Sao chép công thức",
+        question: "Tại ô E4 có công thức =C4*D4. Nếu sao chép công thức ở ô E4 (Ctrl+C) rồi dán xuống ô E5 (Ctrl+V), công thức tại ô E5 sẽ tự động biến đổi thành gì?",
+        visual: `
+          <div class="mini-sheet">
+            <table>
+              <tr><th></th><th>C (Số lượng)</th><th>D (Đơn giá)</th><th>E (Thành tiền)</th></tr>
+              <tr><td class="row-num">4</td><td>10</td><td>25 000</td><td class="hl"><code>=C4*D4</code></td></tr>
+              <tr><td class="row-num">5</td><td>8</td><td>30 000</td><td class="hl"><b>?</b></td></tr>
+            </table>
+          </div>`,
+        options: [
+          "=C4*D4 (giữ nguyên không đổi)",
+          "=C5*D5",
+          "=C4*D5",
+          "=E4*E5"
+        ],
+        correct: 1,
+        explain: "Xuất sắc! Khi sao chép công thức xuống dưới 1 hàng (từ hàng 4 sang hàng 5), phần mềm tự động tăng chỉ số hàng thêm 1 để giữ nguyên vị trí tương đối: =C5*D5."
+      },
+      {
+        id: 6,
+        level: "Vận dụng • Dự án Trang trại xanh",
+        question: "Để tính TỔNG thành tiền của cả 3 loại cây ở các ô E4, E5, E6 vào ô E7 (như bảng dưới), công thức nào sau đây hợp lệ và tự động cập nhật khi số liệu thay đổi?",
+        visual: `
+          <div class="mini-sheet">
+            <table>
+              <tr><th></th><th>B (Loại cây)</th><th>E (Thành tiền)</th></tr>
+              <tr><td class="row-num">4</td><td>Cây Phượng</td><td>250 000</td></tr>
+              <tr><td class="row-num">5</td><td>Cây Bàng</td><td>240 000</td></tr>
+              <tr><td class="row-num">6</td><td>Hoa Mười Giờ</td><td>200 000</td></tr>
+              <tr><td class="row-num">7</td><td><b>Tổng cộng</b></td><td class="hl"><b>Công thức ở E7 = ?</b></td></tr>
+            </table>
+          </div>`,
+        options: [
+          "=250000+240000+200000",
+          "=E4+E5+E6",
+          "E4+E5+E6",
+          "=E4*E5*E6"
+        ],
+        correct: 1,
+        explain: "Chính xác! Dùng =E4+E5+E6 giúp cộng giá trị của 3 ô thành tiền và tự động tính lại tổng ngay khi số lượng hoặc đơn giá của bất kỳ cây nào thay đổi."
+      }
+    ];
+
+    // =========================================================================
+    // 2. CẤU HÌNH 6 MẢNH GHÉP JIGSAW KHỚP NHAU CHÍNH XÁC (3x2 TRÊN VIEWBOX 900x600)
+    // Quy tắc hướng cạnh đi theo chiều kim đồng hồ:
+    //   0 = cạnh biên thẳng, -1 = mấu lồi ra ngoài (TAB), +1 = hốc lõm vào trong (BLANK)
+    // =========================================================================
+    const PIECES = [
+      { id: 1, col: 0, row: 0, edges: { top: 0, right: +1, bottom: -1, left: 0 }, c1: "#6d88f8", c2: "#4d67e3" },
+      { id: 2, col: 1, row: 0, edges: { top: 0, right: -1, bottom: -1, left: -1 }, c1: "#f149a3", c2: "#d22481" },
+      { id: 3, col: 2, row: 0, edges: { top: 0, right: 0, bottom: +1, left: +1 }, c1: "#62bc67", c2: "#3c9a43" },
+      { id: 4, col: 0, row: 1, edges: { top: +1, right: +1, bottom: 0, left: 0 }, c1: "#a352c8", c2: "#7d31a4" },
+      { id: 5, col: 1, row: 1, edges: { top: +1, right: +1, bottom: 0, left: -1 }, c1: "#fc8120", c2: "#e15a04" },
+      { id: 6, col: 2, row: 1, edges: { top: -1, right: 0, bottom: 0, left: -1 }, c1: "#1b9790", c2: "#0a726d" }
+    ];
+
+    function edgeSegment(x0, y0, x1, y1, dir) {
+      if (dir === 0) return `L ${x1} ${y1}`;
+      const dx = x1 - x0;
+      const dy = y1 - y0;
+      const len = Math.hypot(dx, dy);
+      // Pháp tuyến vuông góc (hướng vào trong khi đi theo chiều kim đồng hồ)
+      const nx = -dy / len;
+      const ny = dx / len;
+      const pt = (u, v) => {
+        const px = x0 + u * dx + v * dir * nx * len;
+        const py = y0 + u * dy + v * dir * ny * len;
+        return `${px.toFixed(2)} ${py.toFixed(2)}`;
+      };
+      return [
+        `L ${pt(0.36, 0)}`,
+        `C ${pt(0.42, 0)}, ${pt(0.41, 0.05)}, ${pt(0.39, 0.09)}`,
+        `C ${pt(0.35, 0.14)}, ${pt(0.42, 0.21)}, ${pt(0.50, 0.21)}`,
+        `C ${pt(0.58, 0.21)}, ${pt(0.65, 0.14)}, ${pt(0.61, 0.09)}`,
+        `C ${pt(0.59, 0.05)}, ${pt(0.58, 0)}, ${pt(0.64, 0)}`,
+        `L ${x1} ${y1}`
+      ].join(" ");
+    }
+
+    function buildPiecePath(piece) {
+      const w = 300, h = 300;
+      const x = piece.col * w;
+      const y = piece.row * h;
+      const e = piece.edges;
+      return [
+        `M ${x} ${y}`,
+        edgeSegment(x, y, x + w, y, e.top),
+        edgeSegment(x + w, y, x + w, y + h, e.right),
+        edgeSegment(x + w, y + h, x, y + h, e.bottom),
+        edgeSegment(x, y + h, x, y, e.left),
+        "Z"
+      ].join(" ");
+    }
+
+    // =========================================================================
+    // 3. TRẠNG THÁI GAME & ÂM THANH WEB AUDIO (100% OFFLINE)
+    // =========================================================================
+    let flippedSet = new Set();
+    let soundEnabled = true;
+    let currentPieceId = null;
+    let pendingFlipSuccess = false;
+    let teamsVisible = false;
+    let activeTeam = "A";
+    let scores = { A: 0, B: 0 };
+    let audioCtx = null;
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        const osc = (freq, start, dur, wave = "sine", gainVal = 0.14) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = wave;
+          o.frequency.setValueAtTime(freq, now + start);
+          g.gain.setValueAtTime(gainVal, now + start);
+          g.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start(now + start);
+          o.stop(now + start + dur);
+        };
+
+        if (type === "click") {
+          osc(520, 0, 0.08, "triangle", 0.1);
+        } else if (type === "correct") {
+          osc(523.25, 0, 0.14, "sine", 0.15);
+          osc(659.25, 0.1, 0.14, "sine", 0.15);
+          osc(783.99, 0.2, 0.26, "sine", 0.16);
+        } else if (type === "wrong") {
+          osc(240, 0, 0.16, "sawtooth", 0.08);
+          osc(190, 0.14, 0.22, "sawtooth", 0.08);
+        } else if (type === "win") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+            osc(f, idx * 0.1, 0.35, "triangle", 0.16);
+          });
+        }
+      } catch (e) { /* Bỏ qua nếu trình duyệt chặn audio */ }
+    }
+
+    // =========================================================================
+    // 4. DỰNG GIAO DIỆN 6 MẢNH GHÉP
+    // =========================================================================
+    function renderPuzzleBoard() {
+      const container = document.getElementById("puzzle-layer");
+      container.innerHTML = "";
+
+      PIECES.forEach((p) => {
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("viewBox", "0 0 900 600");
+        svg.setAttribute("class", "piece-svg" + (flippedSet.has(p.id) ? " flipped" : ""));
+        svg.setAttribute("id", `piece-svg-${p.id}`);
+
+        // Tâm xoay 3D đúng vị trí mảnh ghép
+        const cxPct = ((p.col * 300 + 150) / 900) * 100;
+        const cyPct = ((p.row * 300 + 150) / 600) * 100;
+        svg.style.transformOrigin = `${cxPct}% ${cyPct}%`;
+
+        const defs = document.createElementNS(svgNS, "defs");
+        const grad = document.createElementNS(svgNS, "linearGradient");
+        grad.setAttribute("id", `grad-p${p.id}`);
+        grad.setAttribute("x1", "0%");
+        grad.setAttribute("y1", "0%");
+        grad.setAttribute("x2", "100%");
+        grad.setAttribute("y2", "100%");
+
+        const s1 = document.createElementNS(svgNS, "stop");
+        s1.setAttribute("offset", "0%");
+        s1.setAttribute("stop-color", p.c1);
+        const s2 = document.createElementNS(svgNS, "stop");
+        s2.setAttribute("offset", "100%");
+        s2.setAttribute("stop-color", p.c2);
+        grad.appendChild(s1);
+        grad.appendChild(s2);
+        defs.appendChild(grad);
+        svg.appendChild(defs);
+
+        const path = document.createElementNS(svgNS, "path");
+        path.setAttribute("d", buildPiecePath(p));
+        path.setAttribute("fill", `url(#grad-p${p.id})`);
+        path.setAttribute("stroke", "rgba(15, 23, 42, 0.25)");
+        path.setAttribute("stroke-width", "2.5");
+        path.setAttribute("class", "piece-hit");
+        path.addEventListener("click", () => openPieceQuestion(p.id));
+        svg.appendChild(path);
+
+        const text = document.createElementNS(svgNS, "text");
+        text.setAttribute("x", p.col * 300 + 150);
+        text.setAttribute("y", p.row * 300 + 152);
+        text.setAttribute("class", "piece-label");
+        text.textContent = String(p.id);
+        svg.appendChild(text);
+
+        container.appendChild(svg);
+      });
+
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const done = flippedSet.size;
+      const pct = Math.round((done / PIECES.length) * 100);
+      document.getElementById("progress-fill").style.width = `${pct}%`;
+      document.getElementById("progress-text").textContent = `${done}/${PIECES.length} ô (${pct}%)`;
+      if (done === PIECES.length) {
+        document.getElementById("status-hint").innerHTML =
+          "🎉 <b>Chúc mừng cả lớp!</b> Tất cả 6 mảnh ghép đã mở — Bức ảnh bí mật: <b>TÍNH TOÁN TỰ ĐỘNG TRÊN BẢNG TÍNH</b>!";
+      } else {
+        document.getElementById("status-hint").innerHTML =
+          "💡 Nhấp vào mảnh ghép số <b>1–6</b> (hoặc bấm phím <b>1–6</b>) để trả lời câu hỏi và lật mở bức ảnh bí mật!";
+      }
+    }
+
+    // =========================================================================
+    // 5. MỞ & CHẤM CÂU HỎI TỪNG MẢNH GHÉP
+    // =========================================================================
+    function openPieceQuestion(id) {
+      if (flippedSet.has(id)) return;
+      playTone("click");
+      currentPieceId = id;
+      pendingFlipSuccess = false;
+
+      const q = QUESTIONS.find((item) => item.id === id);
+      const p = PIECES.find((item) => item.id === id);
+
+      const badge = document.getElementById("q-piece-badge");
+      badge.textContent = `MẢNH GHÉP SỐ ${id}`;
+      badge.style.background = `linear-gradient(135deg, ${p.c1}, ${p.c2})`;
+
+      document.getElementById("q-level").textContent = q.level;
+      document.getElementById("q-text").textContent = q.question;
+      document.getElementById("q-visual").innerHTML = q.visual || "";
+
+      const fb = document.getElementById("q-feedback");
+      fb.className = "feedback-box";
+      fb.innerHTML = "";
+
+      document.getElementById("btn-retry").style.display = "none";
+      document.getElementById("btn-flip-continue").style.display = "none";
+      document.getElementById("btn-close-only").style.display = "inline-flex";
+
+      renderOptions(q);
+      document.getElementById("quiz-modal").classList.add("open");
+    }
+
+    function renderOptions(q) {
+      const optBox = document.getElementById("q-options");
+      optBox.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerHTML = `<span class="opt-letter">${letters[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx, btn, q));
+        optBox.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(chosenIdx, btn, q) {
+      const allBtns = document.querySelectorAll("#q-options .opt-btn");
+      allBtns.forEach((b) => (b.disabled = true));
+
+      const fb = document.getElementById("q-feedback");
+      if (chosenIdx === q.correct) {
+        btn.classList.add("correct");
+        playTone("correct");
+        pendingFlipSuccess = true;
+        fb.className = "feedback-box ok show";
+        fb.innerHTML = `✅ <b>Chính xác!</b> ${q.explain}`;
+        if (teamsVisible) {
+          scores[activeTeam] += 10;
+          updateTeamScores();
+        }
+        document.getElementById("btn-flip-continue").style.display = "inline-flex";
+        document.getElementById("btn-close-only").style.display = "none";
+      } else {
+        btn.classList.add("wrong");
+        playTone("wrong");
+        fb.className = "feedback-box err show";
+        fb.innerHTML = `💡 <b>Chưa chính xác!</b> Gợi ý: Hãy nhớ lại quy tắc viết công thức (bắt đầu bằng <code>=</code>, dùng <code>*</code> cho phép nhân và địa chỉ ô).`;
+        document.getElementById("btn-retry").style.display = "inline-flex";
+      }
+    }
+
+    function retryCurrentQuestion() {
+      const q = QUESTIONS.find((item) => item.id === currentPieceId);
+      document.getElementById("q-feedback").className = "feedback-box";
+      document.getElementById("btn-retry").style.display = "none";
+      renderOptions(q);
+    }
+
+    function confirmFlipAndClose() {
+      if (pendingFlipSuccess && currentPieceId !== null) {
+        flipPiece(currentPieceId);
+      }
+      closeQuizModal();
+    }
+
+    function flipPiece(id) {
+      flippedSet.add(id);
+      const svg = document.getElementById(`piece-svg-${id}`);
+      if (svg) svg.classList.add("flipped");
+      updateProgress();
+      if (flippedSet.size === PIECES.length) {
+        playTone("win");
+        launchConfetti();
+      }
+    }
+
+    function closeQuizModal() {
+      if (pendingFlipSuccess && currentPieceId !== null && !flippedSet.has(currentPieceId)) {
+        flipPiece(currentPieceId);
+      }
+      pendingFlipSuccess = false;
+      document.getElementById("quiz-modal").classList.remove("open");
+    }
+
+    // =========================================================================
+    // 6. GIẢI MÃ TÊN BỨC ẢNH BÍ MẬT
+    // =========================================================================
+    function normalizeText(str) {
+      return str
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/[^a-z0-9\s]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function checkGuess() {
+      const val = normalizeText(document.getElementById("guess-input").value);
+      const fb = document.getElementById("guess-feedback");
+      if (!val) {
+        fb.className = "feedback-box err show";
+        fb.innerHTML = "⚠️ Thầy/Cô hãy nhập câu trả lời của học sinh trước khi kiểm tra nhé!";
+        return;
+      }
+
+      const validKeywords = [
+        "tinh toan tu dong tren bang tinh",
+        "tinh toan tu dong",
+        "bang tinh tu dong",
+        "cong thuc bang tinh",
+        "tinh toan tren bang tinh"
+      ];
+
+      const matched = validKeywords.some((kw) => val.includes(kw) || kw === val);
+      if (matched) {
+        playTone("win");
+        fb.className = "feedback-box ok show";
+        fb.innerHTML = "🎉 <b>TUYỆT VỜI! CHÍNH XÁC HOÀN TOÀN!</b><br>Đáp án bí mật là: <b>TÍNH TOÁN TỰ ĐỘNG TRÊN BẢNG TÍNH</b>!";
+        if (teamsVisible) {
+          scores[activeTeam] += 30;
+          updateTeamScores();
+        }
+        setTimeout(() => {
+          revealAllPieces();
+          closeModal("guess-modal");
+        }, 1200);
+      } else {
+        playTone("wrong");
+        fb.className = "feedback-box err show";
+        fb.innerHTML = "💡 Gần đúng rồi! Gợi ý thêm: Đây là tên <b>Bài 7 — Tin học 7 (Kết nối tri thức)</b> nói về việc dùng công thức trên phần mềm bảng tính.";
+      }
+    }
+
+    function revealAllPieces() {
+      PIECES.forEach((p, idx) => {
+        setTimeout(() => {
+          if (!flippedSet.has(p.id)) flipPiece(p.id);
+        }, idx * 120);
+      });
+      closeModal("guess-modal");
+    }
+
+    // =========================================================================
+    // 7. CHIA ĐỘI, ÂM THANH, TOÀN MÀN HÌNH, OFFLINE KIT, RESET
+    // =========================================================================
+    function toggleTeams() {
+      teamsVisible = !teamsVisible;
+      document.getElementById("team-strip").classList.toggle("active", teamsVisible);
+    }
+
+    function selectTeam(team) {
+      activeTeam = team;
+      document.getElementById("team-a").classList.toggle("turn", team === "A");
+      document.getElementById("team-b").classList.toggle("turn", team === "B");
+    }
+
+    function updateTeamScores() {
+      document.getElementById("score-a").textContent = `${scores.A} đ`;
+      document.getElementById("score-b").textContent = `${scores.B} đ`;
+    }
+
+    function resetGame() {
+      flippedSet.clear();
+      scores = { A: 0, B: 0 };
+      updateTeamScores();
+      renderPuzzleBoard();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function openOfflineKit() {
+      const table = document.getElementById("offline-table");
+      const letters = ["A", "B", "C", "D"];
+      let html = `
+        <tr>
+          <th style="width:70px;">Mảnh</th>
+          <th>Câu hỏi</th>
+          <th style="width:140px;">Đáp án đúng</th>
+          <th>Giải thích nhanh cho GV</th>
+        </tr>`;
+      QUESTIONS.forEach((q) => {
+        html += `
+          <tr>
+            <td><b>Số ${q.id}</b><br><small>${q.level.split("•")[0]}</small></td>
+            <td>${q.question}<br><small>${q.options.map((o, i) => `<b>${letters[i]}.</b> ${o}`).join(" &nbsp;|&nbsp; ")}</small></td>
+            <td><b>${letters[q.correct]}. ${q.options[q.correct]}</b></td>
+            <td><small>${q.explain}</small></td>
+          </tr>`;
+      });
+      table.innerHTML = html;
+      document.getElementById("offline-modal").classList.add("open");
+    }
+
+    // Header button events
+    document.getElementById("btn-guess").addEventListener("click", () => {
+      document.getElementById("guess-input").value = "";
+      document.getElementById("guess-feedback").className = "feedback-box";
+      document.getElementById("guess-modal").classList.add("open");
+      setTimeout(() => document.getElementById("guess-input").focus(), 100);
+    });
+
+    document.getElementById("guess-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkGuess();
+    });
+
+    document.getElementById("btn-exit").addEventListener("click", () => {
+      document.getElementById("menu-modal").classList.add("open");
+    });
+
+    document.getElementById("btn-sound").addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById("sound-icon").innerHTML = soundEnabled ? "&#128264;" : "&#128263;";
+      document.getElementById("sound-text").textContent = soundEnabled ? "Tắt âm" : "Bật âm";
+      document.getElementById("btn-sound").classList.toggle("muted", !soundEnabled);
+    });
+
+    document.getElementById("btn-fullscreen").addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    // Phím tắt 1-6 & Esc tiện lợi khi đứng dạy bằng bàn phím không dây / presenter
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeQuizModal();
+        ["guess-modal", "menu-modal", "offline-modal"].forEach(closeModal);
+      } else if (["1", "2", "3", "4", "5", "6"].includes(e.key)) {
+        const anyOpen = document.querySelector(".modal-backdrop.open");
+        if (!anyOpen) openPieceQuestion(Number(e.key));
+      }
+    });
+
+    // =========================================================================
+    // 8. HIỆU ỨNG PHÁO GIẤY KHI HOÀN THÀNH
+    // =========================================================================
+    function launchConfetti() {
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#3b82f6", "#f43f5e", "#22c55e", "#f59e0b", "#a855f7", "#14b8a6"];
+      const particles = Array.from({ length: 110 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height * 0.4,
+        w: 8 + Math.random() * 6,
+        h: 6 + Math.random() * 6,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.2,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      let frames = 0;
+      function frame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach((pt) => {
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.rot += pt.vRot;
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.rot);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(-pt.w / 2, -pt.h / 2, pt.w, pt.h);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 180) {
+          requestAnimationFrame(frame);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // Khởi tạo bàn cờ ngay khi tải trang
+    renderPuzzleBoard();
+  </script>
+</body>
+</html>
